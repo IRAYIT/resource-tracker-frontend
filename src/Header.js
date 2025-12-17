@@ -30,9 +30,13 @@ function Header()
         {
             setRole("HR");
         }
+        else if(temp_permissionid==="5")
+        {
+            setRole("Intern");
+        }
         else
         {
-            setRole("Applicant");
+            setRole("Candidate");
         }
         const handleClickOutside = (event) => {
         if (menuRef.current && !menuRef.current.contains(event.target)) {

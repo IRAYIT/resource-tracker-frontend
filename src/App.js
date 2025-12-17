@@ -21,6 +21,10 @@ import EditProfile from './EditProfile';
 import SendEmail from './SendEmail';
 import EmailAll from './EmailAll';
 import Attachments from './Attachments';
+import LeaveManagement from './LeaveManagement';
+import ApplyLeave from './ApplyLeave';
+import LeaveRequest_view from './buttons_LeaveRequest/LeaveRequest_view';
+import LeaveRequest_edit from './buttons_LeaveRequest/LeaveRequest_edit';
 function App() {
   return (
     
@@ -47,6 +51,10 @@ function App() {
         <Route path='/sendemail' element={<SendEmail/>}></Route>
         <Route path='/emailall' element={<EmailAll/>}></Route>
         <Route path='/attachments' element={<Attachments/>}></Route>
+        <Route path='/leave_management' element={<LeaveManagement/>}></Route>
+        <Route path='/applyLeave' element={<ApplyLeave/>}></Route>
+        <Route path='/viewLeaveRequest' element={<LeaveRequest_view/>}></Route> 
+        <Route path='/editLeaveRequest' element={<LeaveRequest_edit/>}></Route>   
       </Routes>
       </BrowserRouter>
   );

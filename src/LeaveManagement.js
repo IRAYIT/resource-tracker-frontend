@@ -1,0 +1,330 @@
+
+import Header from "./Header";
+import Sidebar from "./Sidebar";
+import { GlobalFilter } from "./Globarfilter";
+import { useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { LEAVEMANAGEMENTCOLUMNS } from "./column";
+import { useNavigate } from "react-router-dom";
+import { ClipLoader } from "react-spinners";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getFilteredRowModel,
+  getPaginationRowModel,
+  flexRender,
+} from "@tanstack/react-table";
+
+function LeaveManagement() {
+  const [permissionid, setPermissionid] = useState("");
+  const [leaves, setLeaves] = useState([]);
+  const [globalFilter, setGlobalFilter] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [selectedLeaveId, setSelectedLeaveId] = useState(null);
+  const [status, setStatus] = useState("PENDING")
+  const navigate = useNavigate();
+  const id = localStorage.getItem("employeeid")
+
+  useEffect(() => {
+    let user_permissionid = localStorage.getItem("permissionid");
+    setPermissionid(user_permissionid);
+  }, []);
+  useEffect(() => {
+    console.log(id);
+    const fetchLeaves = async () => {
+      try {
+        let res;
+        setLoading(true);
+        if (permissionid == "1") {
+          res = await axios.get(`http://localhost:8098/api/v1/leave/all`);
+          console.log(res.data);
+        } else if (permissionid == "2") {
+          res = await axios.get(`http://localhost:8098/api/v1/leave/all/manager/${id}`);
+          console.log("Leaves..", res.data);
+        } else {
+          res = await axios.get(`http://localhost:8098/api/v1/leave/all/${id}`);
+        }
+        setLeaves(res.data);
+        setLoading(false);
+      } catch (error) {
+        console.error("Error fetching leaves:", error);
+      }
+    };
+    if (permissionid) {
+      fetchLeaves();
+    }
+  }, [permissionid, id]);
+  const deleteLeave = async () => {
+    try {
+      setLoading(true);
+      const deletedLeaveRes = await axios.delete(`http://localhost:8098/api/v1/leave/${selectedLeaveId}`);
+      console.log("LeaveDeleted...", deletedLeaveRes.status);
+      if (deletedLeaveRes.status === 200) {
+        let response;
+        if (permissionid == "1") {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all`);
+        } else if (permissionid == "2") {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all/manager/${id}`);
+        } else {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all/${id}`);
+        }
+        setLeaves(response.data);
+      }
+      setLoading(false);
+      setShowDeleteModal(false);
+    } catch (err) {
+      console.error("Error deleting leave", err);
+      setLoading(false);
+    }
+  };
+
+  const approveLeave = async (leaveId, newStatus) => {
+    let payload = {
+      leaveReqId: Number(leaveId),
+      status: newStatus
+    };
+    console.log("Payload...", payload);
+    try {
+      setLoading(true);
+      const approvedLeaveRes = await axios.put(`http://localhost:8098/api/v1/leave/updateStatus`, payload);
+      console.log("LeaveApproved...", approvedLeaveRes.status);
+      if (approvedLeaveRes.status === 200) {
+        let response;
+        if (permissionid == "1") {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all`);
+        } else if (permissionid == "2") {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all/manager/${id}`);
+        } else {
+          response = await axios.get(`http://localhost:8098/api/v1/leave/all/${id}`);
+        }
+        setLeaves(response.data);
+      }
+      setLoading(false);
+      setShowDeleteModal(false);
+    } catch (err) {
+      console.error("Error Updating Leave", err);
+      setLoading(false);
+    }
+  };
+
+
+  const columns = useMemo(() => LEAVEMANAGEMENTCOLUMNS, []);
+  const data = useMemo(() => leaves, [leaves]);
+  const table = useReactTable({
+    data,
+    columns,
+    state: {
+      globalFilter,
+    },
+    onGlobalFilterChange: setGlobalFilter,
+    getCoreRowModel: getCoreRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+    getPaginationRowModel: getPaginationRowModel(),
+  });
+  return (
+    <div className="min-h-screen flex bg-gray-50 text-gray-800">
+      <aside className="w-64 bg-gradient-to-b from-blue-500 to-yellow-400 min-h-screen">
+        <Sidebar />
+      </aside>
+
+      <div className="flex-1 flex flex-col">
+
+        <header className="border-b border-gray-200 bg-white">
+          <Header />
+        </header>
+
+        <main className="flex-1 bg-gray-50 p-6">
+
+          <div className="flex items-center justify-between mb-6">
+            <GlobalFilter filter={globalFilter} setFilter={setGlobalFilter} />
+            <div className="space-x-3">
+              <button
+                className="bg-gradient-to-r from-yellow-400 to-yellow-600 text-white rounded-md px-4 py-2 font-medium hover:from-yellow-500 hover:to-yellow-700 transition cursor-pointer"
+                onClick={() => navigate('/applyLeave')}
+              >
+                Apply Leave
+              </button>
+            </div>
+          </div>
+
+          {/* Table */}
+          {loading ? (
+            <div className="flex justify-center items-center h-[400px]">
+              <ClipLoader size={60} color="#FACC15" />
+            </div>
+          ) : (
+
+            <div className="mx-4 my-6 p-5 rounded-lg border border-gray-300 bg-white shadow h-[500px] flex flex-col">
+              <div className="overflow-auto flex-grow">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gradient-to-br from-blue-600 via-blue-400 to-yellow-400 text-white sticky top-0 z-10">
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <tr key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <th
+                            key={header.id}
+                            className="px-6 py-3 text-left text-sm font-semibold uppercase tracking-wider"
+                          >
+                            {flexRender(header.column.columnDef.header, header.getContext())}
+                          </th>
+                        ))}
+                        <th className="px-6 py-3 text-left text-sm font-semibold uppercase tracking-wider">
+                          Actions
+                        </th>
+                      </tr>
+                    ))}
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-100">
+                    {table.getRowModel().rows.map((row) => (
+                      <tr key={row.id} className="hover:bg-gray-50 transition">
+                        {row.getVisibleCells().map((cell) => (
+                          <td key={cell.id} className="px-6 py-4 text-sm">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        ))}
+                        <td className="px-6 py-4 text-sm">
+                          <div className="flex gap-2 flex-nowrap overflow-x-auto">
+                            <button
+                              onClick={() => {
+                                navigate("/viewLeaveRequest");
+                                localStorage.setItem("rid", `${row.original.id}`);
+                              }}
+                              className="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100 text-xs transition cursor-pointer"
+                            >
+                              View
+                            </button>
+
+                            <button
+                              onClick={() => { navigate("/editLeaveRequest"); localStorage.setItem("leaveRequestId", `${row.original.id}`) }}
+                              className="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100 text-xs transition cursor-pointer"
+                            >
+                              Edit
+                            </button>
+                            {(permissionid == 1 || permissionid == 2) && (
+                              <button className="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100 text-xs transition cursor-pointer"
+                                onClick={() => {
+                                  approveLeave(row.original.id, "APPROVED");
+                                }}>
+                                Approve
+                              </button>
+                            )}
+                            {(permissionid == 1 || permissionid == 2) && (
+                              <button className="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100 text-xs transition cursor-pointer"
+                                onClick={() => {
+                                  approveLeave(row.original.id, "REJECTED");
+                                }}>
+                                Reject
+                              </button>
+                            )}
+                            {
+                              <>
+                                <button
+                                  className="px-3 py-1 rounded border text-red-600 hover:bg-red-50 text-xs transition cursor-pointer"
+                                  onClick={() => {
+                                    // setSelectedOpeningId(row.original.id);
+                                    setSelectedLeaveId(row.original.id);
+                                    setShowDeleteModal(true);
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            }
+
+                          </div>
+                        </td>
+
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination */}
+              <div className="flex items-center justify-between px-6 py-4 border-t bg-gray-100">
+                <div>
+                  <select
+                    value={table.getState().pagination.pageSize}
+                    onChange={(e) => table.setPageSize(Number(e.target.value))}
+                    className="border border-gray-300 rounded px-3 py-1 text-sm"
+                  >
+                    {[5, 10, 20].map((size) => (
+                      <option key={size} value={size}>
+                        Show {size}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  <button
+                    onClick={() => table.previousPage()}
+                    disabled={!table.getCanPreviousPage()}
+                    className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    onClick={() => table.nextPage()}
+                    disabled={!table.getCanNextPage()}
+                    className="px-3 py-1 bg-gray-700 text-white rounded disabled:opacity-50 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                  <span className="ml-2 text-gray-600">
+                    Page {table.getState().pagination.pageIndex + 1} of {table.getPageCount()}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+
+        {showDeleteModal && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50"
+            style={{
+              position: "fixed",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              className="bg-white rounded-lg shadow-lg text-center"
+              style={{
+                width: "350px",
+                padding: "24px",
+              }}
+            >
+              <h2 className="text-lg font-semibold text-blue-700 mb-4">Confirm Deletion</h2>
+              <p className="text-gray-700 mb-6">Are you sure you want to delete this Leave Request?</p>
+              <div className="flex justify-center gap-4">
+                <button
+                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md"
+                  onClick={() => {
+                    deleteLeave();
+                    setShowDeleteModal(false);
+                  }}
+                >
+                  Yes, Delete
+                </button>
+                <button
+                  className="bg-gray-300 hover:bg-gray-400 text-gray-900 px-4 py-2 rounded-md"
+                  onClick={() => setShowDeleteModal(false)}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+
+  );
+}
+
+export default LeaveManagement;

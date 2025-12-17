@@ -80,3 +80,43 @@ export const PROJECTCOLUMNS = [
     accessorKey: 'status',
   },
 ];
+export const LEAVEMANAGEMENTCOLUMNS = [
+  {
+    id: 'employeeName',
+    header: 'EMPLOYEE NAME',
+    accessorKey: 'employeeName',
+  },
+  {
+    id: 'leaveType',
+    header: 'LEAVE TYPE',
+    accessorFn: (row) => row.leaveTypeDTO?.type || 'N/A',
+  },
+  {
+    id: 'absenceFrom',
+    header: 'LEAVE FROM',
+    accessorKey: 'absenceFrom',
+    cell: ({ getValue }) => {
+    const date = new Date(getValue());
+    return date.toISOString().split('T')[0]; 
+  }
+  },
+  {
+    id: 'absenceTo',
+    header: 'LEAVE TO',
+    accessorKey: 'absenceTo',
+    cell: ({ getValue }) => {
+    const date = new Date(getValue());
+    return date.toISOString().split('T')[0]; 
+  }
+  },
+  {
+    id: 'totalDays',
+    header: 'TOTAL DAYS',
+    accessorKey: 'totalDays',
+  },
+  {
+    id: 'leaveStatus',
+    header: 'LEAVE STATUS',
+    accessorKey: 'leaveStatus',
+  },
+];
